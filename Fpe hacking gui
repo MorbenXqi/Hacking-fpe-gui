@@ -1,0 +1,461 @@
+
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local UserInputService = game:GetService("UserInputService")
+local LocalPlayer = Players.LocalPlayer
+local PlayerGui = LocalPlayer:WaitForChild("PlayerGui")
+
+-- GUI
+local ScreenGui = Instance.new("ScreenGui", PlayerGui)
+ScreenGui.Name = "KillKnifeGui"
+
+local Frame = Instance.new("Frame", ScreenGui)
+Frame.Size = UDim2.new(0, 180, 0, 70)
+Frame.Position = UDim2.new(0.5, -90, 0.5, -35)
+Frame.BackgroundColor3 = Color3.fromRGB(30, 30, 30)
+Frame.Active = true
+Frame.Draggable = true
+Instance.new("UICorner", Frame)
+
+-- زر الإغلاق
+local CloseButton = Instance.new("TextButton", Frame)
+CloseButton.Size = UDim2.new(0, 25, 0, 25)
+CloseButton.Position = UDim2.new(1, -25, 0, 0)
+CloseButton.Text = "X"
+CloseButton.BackgroundColor3 = Color3.fromRGB(100, 0, 0)
+CloseButton.TextColor3 = Color3.new(1, 1, 1)
+CloseButton.Font = Enum.Font.GothamBold
+CloseButton.TextScaled = true
+Instance.new("UICorner", CloseButton)
+
+CloseButton.MouseButton1Click:Connect(function()
+ScreenGui:Destroy()
+end)
+
+-- زر التفعيل
+local KillButton = Instance.new("TextButton", Frame)
+KillButton.Size = UDim2.new(1, 0, 0, 45)
+KillButton.Position = UDim2.new(0, 0, 0, 25)
+KillButton.BackgroundColor3 = Color3.fromRGB(255, 0, 0)
+KillButton.TextColor3 = Color3.new(1, 1, 1)
+KillButton.Font = Enum.Font.GothamBold
+KillButton.TextScaled = true
+KillButton.Text = "Kill Knife"
+Instance.new("UICorner", KillButton)
+
+-- أقرب لاعب
+local function getClosestPlayer(maxDistance)
+local myChar = LocalPlayer.Character
+if not myChar or not myChar:FindFirstChild("HumanoidRootPart") then return nil end
+
+local myPos = myChar.HumanoidRootPart.Position
+local closestPlayer = nil
+local shortestDistance = maxDistance + 1
+
+for _, player in ipairs(Players:GetPlayers()) do
+if player ~= LocalPlayer and player.Character and player.Character:FindFirstChild("HumanoidRootPart") then
+local dist = (player.Character.HumanoidRootPart.Position - myPos).Magnitude
+if dist <= maxDistance and dist < shortestDistance then
+closestPlayer = player
+shortestDistance = dist
+end
+end
+end
+
+return closestPlayer
+
+end
+
+-- حذف صدر اللاعب + ما خلفه
+local function deleteChestAndBack(player)
+if not player or not player.Character then return end
+local char = player.Character
+
+local partsToRemove = {}
+
+-- نحاول الحصول على UpperTorso أو Torso
+local torso = char:FindFirstChild("UpperTorso") or char:FindFirstChild("Torso")
+if torso then
+table.insert(partsToRemove, torso)
+end
+
+-- الجزء الخلفي (عادة يكون HumanoidRootPart أو LowerTorso)
+local back = char:FindFirstChild("HumanoidRootPart") or char:FindFirstChild("LowerTorso")
+if back then
+table.insert(partsToRemove, back)
+end
+
+-- تنفيذ الحذف
+for _, part in ipairs(partsToRemove) do
+local args = {
+"Tools",
+"Remove",
+part
+}
+pcall(function()
+ReplicatedStorage:WaitForChild("Events"):WaitForChild("Core_Replication"):FireServer(unpack(args))
+end)
+end
+
+end
+
+-- النظام التفاعلي
+local activated = false
+local inputConnection
+
+KillButton.MouseButton1Click:Connect(function()
+activated = not activated
+
+if activated then
+KillButton.Text = "ON"
+KillButton.BackgroundColor3 = Color3.fromRGB(0, 200, 0)
+
+inputConnection = UserInputService.InputBegan:Connect(function(input, gameProcessed)    
+	if gameProcessed then return end    
+	if input.UserInputType == Enum.UserInputType.Touch or input.UserInputType == Enum.UserInputType.MouseButton1 then    
+		local target = getClosestPlayer(3)    
+		if target then    
+			deleteChestAndBack(target)    
+		end    
+	end    
+end)
+
+else
+KillButton.Text = "Kill Knife"
+KillButton.BackgroundColor3 = Color3.fromRGB(255, 0, 0)
+if inputConnection then
+inputConnection:Disconnect()
+inputConnection = nil
+end
+end
+
+end)
+
+السكربت الثاني
+-- إعداد الخدمات
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Workspace = game:GetService("Workspace")
+local LocalPlayer = Players.LocalPlayer
+local PlayerGui = LocalPlayer:WaitForChild("PlayerGui")
+
+-- إنشاء GUI
+local ScreenGui = Instance.new("ScreenGui", PlayerGui)
+ScreenGui.Name = "ExplodeServerGui"
+
+-- الإطار الرئيسي
+local Frame = Instance.new("Frame", ScreenGui)
+Frame.Size = UDim2.new(0, 200, 0, 80)
+Frame.Position = UDim2.new(0.5, -100, 0.5, -40)
+Frame.BackgroundColor3 = Color3.fromRGB(40, 40, 40)
+Frame.Active = true
+Frame.Draggable = true
+Instance.new("UICorner", Frame)
+
+-- زر الإغلاق
+local CloseButton = Instance.new("TextButton", Frame)
+CloseButton.Size = UDim2.new(0, 25, 0, 25)
+CloseButton.Position = UDim2.new(1, -25, 0, 0)
+CloseButton.Text = "X"
+CloseButton.BackgroundColor3 = Color3.fromRGB(120, 0, 0)
+CloseButton.TextColor3 = Color3.new(1,1,1)
+CloseButton.Font = Enum.Font.GothamBold
+CloseButton.TextScaled = true
+Instance.new("UICorner", CloseButton)
+
+CloseButton.MouseButton1Click:Connect(function()
+ScreenGui:Destroy()
+end)
+
+-- زر التفجير
+local ExplodeButton = Instance.new("TextButton", Frame)
+ExplodeButton.Size = UDim2.new(1, 0, 0, 45)
+ExplodeButton.Position = UDim2.new(0, 0, 0, 25)
+ExplodeButton.BackgroundColor3 = Color3.fromRGB(255, 60, 60)
+ExplodeButton.TextColor3 = Color3.new(1,1,1)
+ExplodeButton.Font = Enum.Font.GothamBold
+ExplodeButton.TextScaled = true
+ExplodeButton.Text = "💣 تفجير السيرفر 💣"
+Instance.new("UICorner", ExplodeButton)
+
+-- عداد التدمير
+local CountdownLabel = Instance.new("TextLabel", ScreenGui)
+CountdownLabel.Size = UDim2.new(0, 200, 0, 100)
+CountdownLabel.Position = UDim2.new(0.5, -100, 0.3, 0)
+CountdownLabel.BackgroundTransparency = 1
+CountdownLabel.TextColor3 = Color3.new(1, 0, 0)
+CountdownLabel.TextStrokeTransparency = 0
+CountdownLabel.TextScaled = true
+CountdownLabel.Font = Enum.Font.GothamBlack
+CountdownLabel.Visible = false
+
+-- دالة التدمير
+local function explodeEverything()
+local count = 3
+CountdownLabel.Visible = true
+while count > 0 do
+CountdownLabel.Text = tostring(count)
+wait(1)
+count -= 1
+end
+CountdownLabel.Text = "💥"
+wait(0.5)
+CountdownLabel.Visible = false
+
+for _, obj in pairs(Workspace:GetDescendants()) do
+if obj:IsA("BasePart") or obj:IsA("Model") or obj:IsA("Tool") then
+local args = {
+"Tools",
+"Remove",
+obj
+}
+pcall(function()
+ReplicatedStorage:WaitForChild("Events"):WaitForChild("Core_Replication"):FireServer(unpack(args))
+end)
+end
+end
+
+end
+
+-- ربط الزر
+ExplodeButton.MouseButton1Click:Connect(function()
+explodeEverything()
+end)
+
+السكربت الثالث
+-- إعداد الخدمات
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local LocalPlayer = Players.LocalPlayer
+local PlayerGui = LocalPlayer:WaitForChild("PlayerGui")
+local Workspace = game:GetService("Workspace")
+
+-- GUI
+local ScreenGui = Instance.new("ScreenGui", PlayerGui)
+ScreenGui.Name = "DeleteToolGui"
+
+local Frame = Instance.new("Frame", ScreenGui)
+Frame.Size = UDim2.new(0, 180, 0, 70)
+Frame.Position = UDim2.new(0.5, -90, 0.5, -35)
+Frame.BackgroundColor3 = Color3.fromRGB(30, 30, 30)
+Frame.Active = true
+Frame.Draggable = true
+Instance.new("UICorner", Frame)
+
+-- زر الإغلاق
+local HideButton = Instance.new("TextButton", Frame)
+HideButton.Size = UDim2.new(0, 25, 0, 25)
+HideButton.Position = UDim2.new(1, -25, 0, 0)
+HideButton.BackgroundColor3 = Color3.fromRGB(100, 0, 0)
+HideButton.Text = "X"
+HideButton.TextColor3 = Color3.new(1,1,1)
+HideButton.Font = Enum.Font.GothamBold
+HideButton.TextScaled = true
+Instance.new("UICorner", HideButton)
+
+HideButton.MouseButton1Click:Connect(function()
+ScreenGui:Destroy()
+end)
+
+-- زر التفعيل
+local Button = Instance.new("TextButton", Frame)
+Button.Size = UDim2.new(1, 0, 0, 45)
+Button.Position = UDim2.new(0, 0, 0, 25)
+Button.BackgroundColor3 = Color3.fromRGB(200, 100, 0)
+Button.TextColor3 = Color3.new(1,1,1)
+Button.Font = Enum.Font.GothamBold
+Button.TextScaled = true
+Button.Text = "Activate Delete Tool"
+Instance.new("UICorner", Button)
+
+-- Tool الإنشاء
+local function createDeleteTool()
+if LocalPlayer.Backpack:FindFirstChild("Delete_Tool") then return end
+
+local tool = Instance.new("Tool")
+tool.RequiresHandle = false
+tool.Name = "Delete_Tool"
+tool.Parent = LocalPlayer.Backpack
+
+tool.Activated:Connect(function()
+local mouse = LocalPlayer:GetMouse()
+local target = mouse.Target
+
+if target and target:IsDescendantOf(Workspace) then    
+	print("Trying to delete:", target.Name)    
+
+	local args = {    
+		"Tools",    
+		"Remove",    
+		target -- يمكنك تغييره إلى target.Name إذا الريموت لا يقبل Instance    
+	}    
+
+	ReplicatedStorage:WaitForChild("Events"):WaitForChild("Core_Replication"):FireServer(unpack(args))    
+end
+
+end)
+
+end
+
+-- عند الضغط على الزر
+Button.MouseButton1Click:Connect(function()
+createDeleteTool()
+Button.Text = "Tool Ready!"
+Button.BackgroundColor3 = Color3.fromRGB(0, 170, 0)
+end)
+
+السكربت الاخير
+
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local UserInputService = game:GetService("UserInputService")
+local LocalPlayer = Players.LocalPlayer
+local PlayerGui = LocalPlayer:WaitForChild("PlayerGui")
+
+-- GUI
+local ScreenGui = Instance.new("ScreenGui")
+ScreenGui.Name = "DestroyPlayerGui"
+ScreenGui.Parent = PlayerGui
+
+local Frame = Instance.new("Frame")
+Frame.Size = UDim2.new(0, 180, 0, 70)
+Frame.Position = UDim2.new(0.5, -90, 0.5, -35)
+Frame.BackgroundColor3 = Color3.fromRGB(30, 30, 30)
+Frame.Active = true
+Frame.Draggable = true
+Frame.Parent = ScreenGui
+Instance.new("UICorner", Frame)
+
+-- زر الإغلاق
+local HideButton = Instance.new("TextButton")
+HideButton.Size = UDim2.new(0, 25, 0, 25)
+HideButton.Position = UDim2.new(1, -25, 0, 0)
+HideButton.BackgroundColor3 = Color3.fromRGB(100, 0, 0)
+HideButton.Text = "X"
+HideButton.TextColor3 = Color3.new(1,1,1)
+HideButton.Font = Enum.Font.GothamBold
+HideButton.TextScaled = true
+HideButton.Parent = Frame
+Instance.new("UICorner", HideButton)
+
+HideButton.MouseButton1Click:Connect(function()
+ScreenGui:Destroy()
+end)
+
+-- الزر الرئيسي
+local ToggleButton = Instance.new("TextButton")
+ToggleButton.Size = UDim2.new(1, 0, 0, 45)
+ToggleButton.Position = UDim2.new(0, 0, 0, 25)
+ToggleButton.BackgroundColor3 = Color3.fromRGB(200, 50, 50)
+ToggleButton.TextColor3 = Color3.new(1,1,1)
+ToggleButton.Font = Enum.Font.GothamBold
+ToggleButton.TextScaled = true
+ToggleButton.Text = "OFF"
+ToggleButton.Parent = Frame
+Instance.new("UICorner", ToggleButton)
+
+-- أقرب لاعب
+local function getClosestPlayer(maxDistance)
+local myChar = LocalPlayer.Character
+if not myChar or not myChar:FindFirstChild("HumanoidRootPart") then return nil end
+
+local myPos = myChar.HumanoidRootPart.Position
+local closestPlayer = nil
+local shortestDistance = maxDistance + 1
+
+for _, player in ipairs(Players:GetPlayers()) do
+if player ~= LocalPlayer and player.Character and player.Character:FindFirstChild("HumanoidRootPart") then
+local dist = (player.Character.HumanoidRootPart.Position - myPos).Magnitude
+if dist <= maxDistance and dist < shortestDistance then
+closestPlayer = player
+shortestDistance = dist
+end
+end
+end
+
+return closestPlayer
+
+end
+
+-- ريموت ragdoll
+local function ragdollPlayer(player)
+if not player.Character then return end
+local settings = player.Character:FindFirstChild("Character_Settings")
+if not settings then return end
+
+local args = {
+"Death",
+player.Character,
+settings
+}
+ReplicatedStorage:WaitForChild("Events"):WaitForChild("Core_Replication"):FireServer(unpack(args))
+
+end
+
+local function changeMyBio()
+local char = LocalPlayer.Character
+if not char then return end
+local head = char:FindFirstChild("Head")
+local nametag = head and head:FindFirstChild("Nametag")
+local bio = nametag and nametag:FindFirstChild("Roleplay_Name")
+if not bio then return end
+
+local args = {
+"Text",
+"Filter",
+bio,
+"🔥Killer🔥",
+"Roleplay_Name"
+}
+ReplicatedStorage:WaitForChild("Events"):WaitForChild("Core_Replication"):FireServer(unpack(args))
+
+end
+
+local function giveKnife()
+local knife = ReplicatedStorage:FindFirstChild("Tools") and ReplicatedStorage.Tools:FindFirstChild("Knife")
+if not knife then return end
+
+local args = {
+"Tools",
+"Add",
+knife,
+LocalPlayer:WaitForChild("Backpack")
+}
+ReplicatedStorage:WaitForChild("Events"):WaitForChild("Core_Replication"):FireServer(unpack(args))
+
+end
+
+-- نظام ON/OFF
+local activated = false
+local inputConnection
+
+ToggleButton.MouseButton1Click:Connect(function()
+activated = not activated
+
+if activated then
+ToggleButton.Text = "ON"
+ToggleButton.BackgroundColor3 = Color3.fromRGB(0, 200, 0)
+giveKnife()
+changeMyBio()
+
+inputConnection = UserInputService.InputBegan:Connect(function(input, gameProcessed)    
+	if gameProcessed then return end    
+	if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then    
+		local target = getClosestPlayer(3)    
+		if target then    
+			ragdollPlayer(target)    
+		end    
+	end    
+end)
+
+else
+ToggleButton.Text = "OFF"
+ToggleButton.BackgroundColor3 = Color3.fromRGB(200, 50, 50)
+if inputConnection then
+inputConnection:Disconnect()
+inputConnection = nil
+end
+end
+
+end)
+
